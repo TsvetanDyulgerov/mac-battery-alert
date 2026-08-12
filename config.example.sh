@@ -21,3 +21,11 @@ CHECK_INTERVAL_CRITICAL=300   # 5 min  — at/below CRITICAL_PCT
 # Re-send a notification this often while stuck in a bad tier, so one
 # missed push doesn't mean you never find out (seconds)
 REPEAT_ALERT_SECS=900
+
+# Watchdog: independent process that alerts if the main guardian above
+# hasn't checked in for longer than this — catches it silently breaking
+# (e.g. a stale path after moving this project) instead of just going quiet.
+WATCHDOG_STALE_BATTERY_MIN=25   # alert threshold while on battery (minutes)
+WATCHDOG_STALE_AC_MIN=180       # looser while on AC — no urgency, avoids false alarms
+WATCHDOG_INTERVAL_BATTERY=600   # how often the watchdog itself re-checks (seconds)
+WATCHDOG_INTERVAL_AC=3600

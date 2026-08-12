@@ -55,6 +55,7 @@ PREV_PCT=""
 PREV_TS=""
 LAST_TIER="none"
 LAST_NOTIFY_TS=0
+LAST_SCHEDULED=""
 if [ -s "$STATE_FILE" ]; then
   # shellcheck disable=SC1090
   source "$STATE_FILE"
@@ -66,13 +67,18 @@ PREV_PCT=$PCT
 PREV_TS=$NOW
 LAST_TIER=$1
 LAST_NOTIFY_TS=$2
+LAST_SCHEDULED=$3
 EOF
 }
 
 # --- on AC power: nothing to guard against, reset and stop ---
 if [ "$ON_AC" = "1" ]; then
-  log "On AC at ${PCT}%. Resetting state; no wake scheduled."
-  write_state "none" 0
+  log "On AC at ${PCT}%. Resetting state."
+  if [ -n "$LAST_SCHEDULED" ] && [ "$EUID" -eq 0 ]; then
+    pmset schedule cancel wake "$LAST_SCHEDULED" >>"$LOG_FILE" 2>&1 || true
+    log "Cancelled pending wake at $LAST_SCHEDULED (now on AC)"
+  fi
+  write_state "none" 0 ""
   exit 0
 fi
 
@@ -132,17 +138,18 @@ if [ "$SHOULD_NOTIFY" = "1" ]; then
   fi
 fi
 
-write_state "$TIER" "$NEW_NOTIFY_TS"
-
-# --- re-arm the next hardware wake (skip when simulating) ---
-if [ -z "$SIM_PCT" ]; then
+# --- re-arm the next hardware wake, cancelling only our own previous entry ---
+NEXT_WAKE_STR="$LAST_SCHEDULED"
+if [ -z "$SIM_PCT" ] && [ "$EUID" -eq 0 ]; then
+  if [ -n "$LAST_SCHEDULED" ]; then
+    pmset schedule cancel wake "$LAST_SCHEDULED" >>"$LOG_FILE" 2>&1 || true
+  fi
   NEXT_WAKE_TS=$((NOW + INTERVAL))
   NEXT_WAKE_STR="$(date -r "$NEXT_WAKE_TS" '+%m/%d/%y %H:%M:%S')"
-  if [ "$EUID" -eq 0 ]; then
-    pmset schedule cancelall >>"$LOG_FILE" 2>&1
-    pmset schedule wake "$NEXT_WAKE_STR" >>"$LOG_FILE" 2>&1
-    log "Scheduled next wake at $NEXT_WAKE_STR (in ${INTERVAL}s)"
-  else
-    log "Not root, skipped pmset schedule (would wake at $NEXT_WAKE_STR)"
-  fi
+  pmset schedule wake "$NEXT_WAKE_STR" >>"$LOG_FILE" 2>&1
+  log "Scheduled next wake at $NEXT_WAKE_STR (in ${INTERVAL}s)"
+elif [ -z "$SIM_PCT" ]; then
+  log "Not root, skipped pmset schedule"
 fi
+
+write_state "$TIER" "$NEW_NOTIFY_TS" "$NEXT_WAKE_STR"

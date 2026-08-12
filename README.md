@@ -17,7 +17,19 @@ and low, then schedules the next wake and lets macOS re-sleep on its own.
 | 5–10% | 5 min | "plug in soon" |
 | ≤ 5% | 5 min | urgent — shutdown imminent |
 
-Plugging in resets everything and cancels the wake schedule.
+Plugging in resets everything and cancels the wake it had scheduled.
+
+A second, independent **watchdog** daemon runs on its own separate
+schedule and checks "has the main guardian checked in recently?" — if not,
+it alerts on its own. It exists specifically because the two are decoupled:
+if the guardian breaks (crashes, gets disabled, its path goes stale), the
+watchdog notices instead of both just going silent together.
+
+Both get deployed as a copy to a fixed location
+(`/Library/Application Support/mac-battery-alert/`) rather than run
+directly from this folder — so renaming or moving this project later can't
+silently break the running daemon. If you edit `config.sh` or the scripts,
+re-run `sudo ./install.sh` to redeploy.
 
 ## Setup
 
@@ -45,11 +57,12 @@ no login or app required.
 ## Useful commands
 
 ```bash
-sudo launchctl print system/local.macbatteryalert | head -20   # loaded?
-pmset -g sched                                                  # next scheduled wake
-tail -f state/guardian.log                                      # run history
-./bin/battery-guardian.sh --simulate-pct 8                      # dry-run the alert logic
-sudo ./uninstall.sh                                              # remove it
+sudo launchctl print system/local.macbatteryalert | head -20            # guardian loaded?
+sudo launchctl print system/local.macbatteryalert.watchdog | head -20   # watchdog loaded?
+pmset -g sched                                                           # pending scheduled wakes
+tail -f "/Library/Application Support/mac-battery-alert/state/"*.log     # live run history
+./bin/battery-guardian.sh --simulate-pct 8                               # dry-run the alert logic
+sudo ./uninstall.sh                                                       # remove everything
 ```
 
 ## Limitations
