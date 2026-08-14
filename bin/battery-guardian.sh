@@ -120,7 +120,7 @@ if [ "$SHOULD_NOTIFY" = "1" ]; then
     PRIORITY="default"
     MSG="Mac is at ${PCT}% and unplugged."
     case "$TIER" in
-      warn) PRIORITY="high" ;;
+      warn) PRIORITY="high"; MSG="$MSG This is your ${WARN_PCT}% warning." ;;
       critical) PRIORITY="high"; MSG="$MSG Plug it in soon." ;;
       emergency) PRIORITY="urgent"; MSG="$MSG It may shut down very soon!" ;;
     esac

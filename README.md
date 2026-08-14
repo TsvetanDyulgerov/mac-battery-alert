@@ -13,7 +13,7 @@ and low, then schedules the next wake and lets macOS re-sleep on its own.
 | Battery | Recheck every | Alert |
 |---|---|---|
 | > 20% | 20 min | — |
-| 10–20% | 10 min | once, then every 15 min if still there |
+| 10–20% | 10 min | 20% warning, then every 15 min if still there |
 | 5–10% | 5 min | "plug in soon" |
 | ≤ 5% | 5 min | urgent — shutdown imminent |
 
